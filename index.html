@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>天使投資人｜窮鬼許願與好心人代繳平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #f8fafc;
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #1e1b18 0%, #3a3022 50%, #1e1b18 100%);
+    }
+    .gold-text {
+      background: linear-gradient(to right, #fde047, #f59e0b, #fef08a);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .stamp-approved {
+      transform: rotate(-12deg);
+      border: 3px solid #d97706;
+      color: #d97706;
+      font-weight: 900;
+      letter-spacing: 2px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- 頂部導覽與全站功德跑馬燈 -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="switchRole('landing')">
+        <span class="text-2xl">👼</span>
+        <div>
+          <h1 class="font-black text-lg tracking-wider text-amber-400 leading-none">天使投資人</h1>
+          <p class="text-[11px] text-slate-400">人間處處有溫情，帳單幫你繳不停</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="userBadge" class="hidden sm:flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-full text-xs border border-slate-700">
+          <span id="userRoleIcon">👤</span>
+          <span id="userBadgeText" class="font-medium text-slate-200">未設定身分</span>
+          <button onclick="openProfileModal()" class="text-amber-400 hover:underline ml-1">修改</button>
+        </div>
+        <button onclick="openLeaderboardModal()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition">
+          🏆 功德榜
+        </button>
+        <button id="switchRoleBtn" onclick="switchRole('landing')" class="hidden bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
+          切換身分
+        </button>
+      </div>
+    </div>
+
+    <!-- 統計儀表板列 -->
+    <div class="bg-slate-950/80 border-t border-slate-800 text-xs py-1.5 px-4">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-slate-300">
+        <div class="flex items-center gap-4">
+          <span>💰 累計已救援：<strong id="statTotalAmount" class="text-amber-400 text-sm">$0</strong></span>
+          <span>🧾 已消滅：<strong id="statSolvedCount" class="text-emerald-400">0</strong> 筆</span>
+          <span>🆘 待救援：<strong id="statPendingCount" class="text-rose-400">0</strong> 筆</span>
+        </div>
+        <div id="connectionModeBadge" class="text-[11px] text-slate-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping inline-block"></span> 連線雲端資料庫中...
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Firebase 尚未設定提示橫幅 -->
+  <div id="configWarningBanner" class="hidden bg-rose-600 text-white text-xs py-2.5 px-4 text-center font-medium">
+    ⚠️ 尚未填入 Firebase 設定金鑰（<code>firebaseConfig</code>），目前暫時以本機離線展示模式運作。
+  </div>
+
+  <!-- 主要內容區 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== 1. 首頁：身分選擇 ==================== -->
+    <section id="view-landing" class="py-6 sm:py-12">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <span class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full mb-3">
+          社群互助 × 趣味代繳即時平台
+        </span>
+        <h2 class="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">
+          今天，你想當哪一種人？
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base">
+          月底吃土水電快被斷？上傳帳單讓天使拯救你。<br class="hidden sm:inline">
+          手頭寬裕想積陰德？挑張順眼的帳單直接掃碼幫他繳！
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+        <!-- 好心人入口 -->
+        <div onclick="selectRole('angel')" class="group cursor-pointer rounded-3xl gold-gradient p-8 text-white shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border-2 border-amber-500/40 relative overflow-hidden">
+          <div class="absolute -right-6 -top-6 text-9xl opacity-10 group-hover:scale-110 transition-transform">😇</div>
+          <div class="relative z-10">
+            <span class="inline-block bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-bold px-3 py-1 rounded-full mb-4">
+              ANGEL INVESTOR
+            </span>
+            <h3 class="text-3xl font-black gold-text mb-2">我是好心人</h3>
+            <p class="text-amber-100/80 text-sm mb-6 leading-relaxed">
+              錢多到沒地方花、剛中樂透、或純粹想積點功德。瀏覽窮鬼們的悲慘故事，挑選有緣的帳單掃碼代繳。
+            </p>
+            <div class="inline-flex items-center gap-2 bg-amber-400 text-slate-950 font-black px-6 py-3 rounded-xl group-hover:bg-amber-300 transition">
+              進入天使許願池 <span>→</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 窮鬼入口 -->
+        <div onclick="selectRole('poor')" class="group cursor-pointer rounded-3xl bg-white p-8 text-slate-800 shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border-2 border-rose-200 hover:border-rose-400 relative overflow-hidden">
+          <div class="absolute -right-6 -top-6 text-9xl opacity-10 group-hover:scale-110 transition-transform">🥺</div>
+          <div class="relative z-10">
+            <span class="inline-block bg-rose-100 text-rose-700 text-xs font-bold px-3 py-1 rounded-full mb-4">
+              NEED HELP
+            </span>
+            <h3 class="text-3xl font-black text-rose-600 mb-2">我是窮鬼</h3>
+            <p class="text-slate-600 text-sm mb-6 leading-relaxed">
+              月底戶頭剩兩位數、帳單堆積如山。填寫資料並上傳繳款 QR Code，誠心寫下你的求救理由等待天使降臨。
+            </p>
+            <div class="inline-flex items-center gap-2 bg-rose-600 text-white font-black px-6 py-3 rounded-xl group-hover:bg-rose-500 transition">
+              上傳帳單求救援 <span>→</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 警示提醒 -->
+      <div class="max-w-4xl mx-auto mt-10 bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 flex items-start gap-3">
+        <span class="text-lg">🛡️</span>
+        <div>
+          <p class="font-bold mb-1">個資保護提醒：</p>
+          <p class="text-amber-800/90">上傳繳款單或 QR Code 圖片前，請務必將帳單上的「真實姓名、住家地址、身分證字號」塗鴉遮蔽，僅保留繳費條碼或 QR Code 即可，避免個資外洩。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 窮鬼專區 ==================== -->
+    <section id="view-poor" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="bg-rose-100 text-rose-700 text-xs font-bold px-2.5 py-0.5 rounded-md">窮鬼許願區</span>
+            <h2 class="text-xl font-black text-slate-900">我的求救與全站帳單動態</h2>
+          </div>
+          <p class="text-xs text-slate-500 mt-1" id="poorCurrentProfileText">
+            目前登記資料：尚未設定
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openProfileModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold hover:bg-slate-50 transition">
+            編輯基本資料
+          </button>
+          <button onclick="openNewBillModal()" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold hover:bg-rose-500 shadow-sm flex items-center gap-1.5 transition">
+            <span>＋</span> 登錄新帳單
+          </button>
+        </div>
+      </div>
+
+      <!-- 篩選列 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button onclick="setFilter('poor', 'status', 'all')" data-filter-poor-status="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">全部帳單</button>
+            <button onclick="setFilter('poor', 'status', 'pending')" data-filter-poor-status="pending" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">🆘 求救中</button>
+            <button onclick="setFilter('poor', 'status', 'paid')" data-filter-poor-status="paid" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">✨ 已獲救</button>
+            <button onclick="setFilter('poor', 'status', 'mine')" data-filter-poor-status="mine" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">👤 只看我的</button>
+          </div>
+          <div class="text-xs text-slate-500">
+            共顯示 <strong id="poorResultCount" class="text-slate-800">0</strong> 筆帳單
+          </div>
+        </div>
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="poorTagFilterContainer"></div>
+      </div>
+
+      <!-- 帳單卡片列表 -->
+      <div id="poorBillsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ==================== 3. 好心人專區 ==================== -->
+    <section id="view-angel" class="hidden space-y-6">
+      <div class="gold-gradient rounded-2xl p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-amber-500/30">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs font-bold px-2.5 py-0.5 rounded-md">天使許願池</span>
+            <h2 class="text-xl font-black text-amber-300">挑選一張順眼的帳單拯救他</h2>
+          </div>
+          <p class="text-xs text-amber-100/80 mt-1" id="angelCurrentProfileText">
+            目前天使身分：尚未設定
+          </p>
+        </div>
+        <button onclick="openProfileModal()" class="px-4 py-2.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 text-sm font-bold transition self-start sm:self-auto">
+          編輯天使資料
+        </button>
+      </div>
+
+      <!-- 進階篩選器 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button onclick="setFilter('angel', 'status', 'pending')" data-filter-angel-status="pending" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">🆘 待救援</button>
+            <button onclick="setFilter('angel', 'status', 'all')" data-filter-angel-status="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">全部帳單</button>
+            <button onclick="setFilter('angel', 'status', 'paid')" data-filter-angel-status="paid" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">✨ 已圓滿</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-bold text-slate-600">金額預算：</label>
+            <select id="angelAmountFilter" onchange="setFilter('angel', 'amount', this.value)" class="text-xs font-bold bg-slate-100 border border-slate-200 rounded-lg px-3 py-1.5 text-slate-800 focus:outline-none focus:border-amber-500">
+              <option value="all">不限金額</option>
+              <option value="under500">$500 以下（銅板做善事）</option>
+              <option value="500to1500">$500 ~ $1,500（小資天使）</option>
+              <option value="1500to3000">$1,500 ~ $3,000（乾爹乾媽級）</option>
+              <option value="over3000">$3,000 以上（霸氣總裁區）</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="angelTagFilterContainer"></div>
+      </div>
+
+      <!-- 帳單卡片列表 -->
+      <div id="angelBillsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== Modal 1：基本資料設定 ==================== -->
+  <div id="profileModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="profileModalTitle" class="text-xl font-black text-slate-900">登記基本資料</h3>
+        <button onclick="closeModal('profileModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-5">
+        此資料會自動套用到你的帳單或贊助紀錄上，讓大家認識你！
+      </p>
+
+      <form id="profileForm" onsubmit="saveProfile(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">姓名 / 暱稱 <span class="text-rose-500">*</span></label>
+          <input type="text" id="profName" required placeholder="例如：台中吃土王 / 匿名林先生" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">職業 <span class="text-rose-500">*</span></label>
+            <input type="text" id="profJob" required placeholder="例如：工地監工 / 工程師" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">年齡 <span class="text-rose-500">*</span></label>
+            <input type="number" id="profAge" required min="1" max="120" placeholder="例如：28" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <div id="angelAnonymousOption" class="hidden pt-1">
+          <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-600">
+            <input type="checkbox" onchange="fillAnonymousAngel(this.checked)" class="rounded text-amber-500 focus:ring-amber-500">
+            <span>我想當低調的「為善不欲人知」無名天使</span>
+          </label>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('profileModal')" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">取消</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800">確認儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 2：窮鬼新增帳單 ==================== -->
+  <div id="newBillModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-black text-rose-600">🆘 登錄求救帳單</h3>
+        <button onclick="closeModal('newBillModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+      </div>
+
+      <form id="newBillForm" onsubmit="submitNewBill(event)" class="space-y-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs flex items-center justify-between">
+          <span class="text-slate-500">自動套用許願者：</span>
+          <span id="billFormUserPreview" class="font-bold text-slate-800">未設定</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">款項標題 <span class="text-rose-500">*</span></label>
+            <input type="text" id="billTitle" required placeholder="例如：七月夏季電費單、中華電信網路費" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-rose-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">帳單金額 (NTD) <span class="text-rose-500">*</span></label>
+            <input type="number" id="billAmount" required min="1" max="50000" placeholder="例如：850" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-rose-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">繳費截止日（選填，系統自動標示急迫度）</label>
+          <input type="date" id="billDueDate" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-rose-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">為什麼要幫你繳這筆款項？ <span class="text-rose-500">*</span></label>
+          <textarea id="billReason" required rows="3" placeholder="寫得越真誠、越好笑或越慘，越容易打動好心人！" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-rose-500"></textarea>
+        </div>
+
+        <!-- 標籤勾選區 -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-bold text-slate-700">勾選標籤（可複選）</label>
+            <div class="flex items-center gap-1">
+              <input type="text" id="customTagInput" placeholder="輸入自訂標籤" class="text-xs px-2 py-1 border border-slate-300 rounded-lg w-28 focus:outline-none">
+              <button type="button" onclick="addCustomTag()" class="text-xs bg-slate-800 text-white px-2.5 py-1 rounded-lg font-bold hover:bg-slate-700">＋新增</button>
+            </div>
+          </div>
+          <div id="billTagCheckboxes" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2.5 bg-slate-50 rounded-xl border border-slate-200"></div>
+        </div>
+
+        <!-- QR Code 圖片上傳 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">上傳繳款 QR Code / 條碼圖片 <span class="text-rose-500">*</span></label>
+          <div class="border-2 border-dashed border-slate-300 rounded-2xl p-4 text-center hover:border-rose-400 transition cursor-pointer relative" onclick="document.getElementById('billQrInput').click()">
+            <input type="file" id="billQrInput" accept="image/*" required onchange="handleQrUpload(event)" class="hidden" />
+            <div id="qrPreviewPlaceholder">
+              <span class="text-2xl block mb-1">📷</span>
+              <p class="text-xs font-bold text-slate-700">點擊選擇或拍攝繳費 QR Code 圖片</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">提醒：請先裁切或遮蔽個人住址與姓名</p>
+            </div>
+            <img id="qrPreviewImg" class="hidden max-h-44 mx-auto rounded-lg shadow-sm" />
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('newBillModal')" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">取消</button>
+          <button type="submit" id="submitBillBtn" class="px-6 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold hover:bg-rose-500 shadow-md">發布求救帳單</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 3：好心人檢視帳單 & 掃碼繳款 ==================== -->
+  <div id="billDetailModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8 relative">
+      <button onclick="closeDetailModal()" class="absolute right-5 top-5 text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+
+      <div class="flex flex-wrap items-center gap-2 mb-3 pr-6">
+        <span id="detailViewCount" class="bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-1 rounded-full">
+          👁️ 已有 0 人瀏覽過
+        </span>
+        <span id="detailLockTimerBadge" class="hidden bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded-full animate-pulse">
+          🔒 已為你鎖定防撞單：<span id="lockCountdownText">05:00</span>
+        </span>
+      </div>
+
+      <h3 id="detailTitle" class="text-2xl font-black text-slate-900 mb-1">帳單標題</h3>
+      <div class="flex items-baseline gap-2 mb-4">
+        <span class="text-3xl font-black text-rose-600" id="detailAmount">$0</span>
+        <span class="text-xs text-slate-500" id="detailDueDateText"></span>
+      </div>
+
+      <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 mb-4 space-y-2">
+        <div class="flex items-center justify-between text-xs flex-wrap gap-1">
+          <span class="font-bold text-slate-800" id="detailPoorInfo">許願者：姓名 / 職業 / 年齡</span>
+          <div id="detailTags" class="flex flex-wrap gap-1"></div>
+        </div>
+        <p class="text-sm text-slate-700 leading-relaxed bg-white p-3 rounded-xl border border-slate-100" id="detailReason">
+          求救理由內容...
+        </p>
+      </div>
+
+      <div class="text-center bg-slate-900 rounded-2xl p-4 mb-4 text-white">
+        <p class="text-xs text-amber-300 font-bold mb-2">📱 請使用 LINE Pay 或網銀掃描下方條碼繳費</p>
+        <div class="bg-white p-2 rounded-xl inline-block max-w-full">
+          <img id="detailQrImg" src="" alt="繳款條碼" class="max-h-56 mx-auto object-contain" />
+        </div>
+        <p class="text-[11px] text-slate-400 mt-2">手機用戶可直接長按圖片識別 QR Code 或截圖掃碼</p>
+      </div>
+
+      <div id="angelPayActionBox" class="space-y-3 border-t border-slate-200 pt-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">想對窮鬼說的話 / 為什麼想繳這筆（選填）</label>
+          <input type="text" id="angelMessageInput" placeholder="例如：看你理由很誠懇，加油！ / 剛好發票中獎請客" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-500" />
+        </div>
+        <button onclick="confirmPaymentComplete()" id="confirmPayBtn" class="w-full py-3.5 rounded-xl gold-gradient text-amber-300 font-black text-base shadow-lg hover:opacity-95 transition flex items-center justify-center gap-2 border border-amber-500/50">
+          <span>✨</span> 我已繳款完成，送出愛心！
+        </button>
+      </div>
+
+      <div id="alreadyPaidInfoBox" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-amber-800">😇 本帳單已蒙天使恩澤</span>
+          <span class="text-[11px] text-amber-700" id="detailPaidTime"></span>
+        </div>
+        <p class="text-sm font-bold text-slate-900" id="detailAngelInfo">贊助天使：姓名 / 職業 / 年齡</p>
+        <p class="text-xs text-slate-700 italic" id="detailAngelMsg"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 4：功德榜 ==================== -->
+  <div id="leaderboardModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🏆</span>
+          <h3 class="text-xl font-black text-slate-900">人間天使功德榜</h3>
+        </div>
+        <button onclick="closeModal('leaderboardModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">感謝以下大善人們無私拯救瀕臨吃土邊緣的靈魂：</p>
+
+      <div id="leaderboardList" class="space-y-2.5 max-h-80 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ==================== Firebase SDK 與核心邏輯 ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+    import {
+      getFirestore, collection, doc, addDoc, updateDoc, onSnapshot,
+      query, orderBy, runTransaction, increment
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Firebase 設定金鑰
+    const firebaseConfig = {
+      apiKey: "AIzaSyB9qHau8DuTYzfCzeaVr6lUzs7l40YMC34",
+      authDomain: "angel-investor-web.firebaseapp.com",
+      databaseURL: "https://angel-investor-web-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "angel-investor-web",
+      storageBucket: "angel-investor-web.firebasestorage.app",
+      messagingSenderId: "376892201666",
+      appId: "1:376892201666:web:25671ba6e1a4b02a02395b",
+      measurementId: "G-ZE58NHZER2"
+    };
+
+    const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+    let db = null;
+    const COLLECTION_NAME = "angel_investor_bills";
+
+    let clientSessionId = localStorage.getItem("ai_client_session_id");
+    if (!clientSessionId) {
+      clientSessionId = "sess_" + Math.random().toString(36).substring(2, 12);
+      localStorage.setItem("ai_client_session_id", clientSessionId);
+    }
+
+    const DEFAULT_LINEPAY_TAGS = [
+      "電費", "水費", "瓦斯費", "電信費", "有線電視/寬頻",
+      "路邊停車費", "信用卡費", "學雜費", "健保費", "勞保/國保",
+      "稅捐規費", "社區管理費", "eTag儲值", "公益捐款"
+    ];
+
+    const state = {
+      role: "landing",
+      poorProfile: JSON.parse(localStorage.getItem("ai_poor_profile")) || null,
+      angelProfile: JSON.parse(localStorage.getItem("ai_angel_profile")) || null,
+      tags: JSON.parse(localStorage.getItem("ai_custom_tags")) || [...DEFAULT_LINEPAY_TAGS],
+      bills: [],
+      filters: {
+        poor: { status: "all", tag: "all" },
+        angel: { status: "pending", tag: "all", amount: "all" }
+      },
+      activeBillId: null,
+      lockInterval: null,
+      uploadedQrBase64: ""
+    };
+
+    function initDatabase() {
+      const badge = document.getElementById("connectionModeBadge");
+
+      if (isFirebaseConfigured) {
+        try {
+          const app = initializeApp(firebaseConfig);
+          // 僅在支援 Analytics 的環境（如 HTTPS 網域）啟用，避免本機檔案觸發警告
+          if (location.protocol === "https:" || location.hostname === "localhost") {
+            getAnalytics(app);
+          }
+          db = getFirestore(app);
+
+          const q = query(collection(db, COLLECTION_NAME), orderBy("createdAt", "desc"));
+          onSnapshot(q, (snapshot) => {
+            state.bills = snapshot.docs.map(docSnap => ({
+              id: docSnap.id,
+              ...docSnap.data()
+            }));
+            state.bills.forEach(b => {
+              if (Array.isArray(b.tags)) {
+                b.tags.forEach(t => {
+                  if (!state.tags.includes(t)) state.tags.push(t);
+                });
+              }
+            });
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> 雲端即時連線中（多人同步）`;
+            updateStats();
+            renderTagFilters();
+            renderBills();
+          }, (error) => {
+            console.error("Firestore 監聽錯誤:", error);
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span> 雲端連線異常（請檢查 Firestore 資料庫與規則）`;
+          });
+        } catch (err) {
+          console.error("Firebase 初始化失敗:", err);
+        }
+      } else {
+        document.getElementById("configWarningBanner").classList.remove("hidden");
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span> 離線展示模式`;
+        state.bills = JSON.parse(localStorage.getItem("ai_bills_fallback")) || [];
+        updateStats();
+        renderTagFilters();
+        renderBills();
+      }
+    }
+
+    function saveFallbackIfOffline() {
+      if (!isFirebaseConfigured) {
+        localStorage.setItem("ai_bills_fallback", JSON.stringify(state.bills));
+        updateStats();
+        renderBills();
+      }
+    }
+
+    window.switchRole = function(role) {
+      state.role = role;
+      document.getElementById("view-landing").classList.add("hidden");
+      document.getElementById("view-poor").classList.add("hidden");
+      document.getElementById("view-angel").classList.add("hidden");
+
+      const switchBtn = document.getElementById("switchRoleBtn");
+      const userBadge = document.getElementById("userBadge");
+
+      if (role === "landing") {
+        document.getElementById("view-landing").classList.remove("hidden");
+        switchBtn.classList.add("hidden");
+        userBadge.classList.add("hidden");
+      } else {
+        document.getElementById(`view-${role}`).classList.remove("hidden");
+        switchBtn.classList.remove("hidden");
+        userBadge.classList.remove("hidden");
+        updateHeaderBadge();
+        renderTagFilters();
+        renderBills();
+      }
+    };
+
+    window.selectRole = function(role) {
+      window.switchRole(role);
+      const currentProf = role === "poor" ? state.poorProfile : state.angelProfile;
+      if (!currentProf) {
+        window.openProfileModal();
+      }
+    };
+
+    function updateHeaderBadge() {
+      const iconEl = document.getElementById("userRoleIcon");
+      const textEl = document.getElementById("userBadgeText");
+      if (state.role === "poor") {
+        iconEl.textContent = "🥺";
+        if (state.poorProfile) {
+          const info = `${state.poorProfile.name} (${state.poorProfile.job} / ${state.poorProfile.age}歲)`;
+          textEl.textContent = `窮鬼：${info}`;
+          document.getElementById("poorCurrentProfileText").textContent = `目前登記資料：${info}`;
+        } else {
+          textEl.textContent = "窮鬼（未填資料）";
+          document.getElementById("poorCurrentProfileText").textContent = "目前登記資料：尚未設定（新增帳單前請先登記）";
+        }
+      } else if (state.role === "angel") {
+        iconEl.textContent = "😇";
+        if (state.angelProfile) {
+          const info = `${state.angelProfile.name} (${state.angelProfile.job} / ${state.angelProfile.age}歲)`;
+          textEl.textContent = `好心人：${info}`;
+          document.getElementById("angelCurrentProfileText").textContent = `目前天使身分：${info}`;
+        } else {
+          textEl.textContent = "好心人（未填資料）";
+          document.getElementById("angelCurrentProfileText").textContent = "目前天使身分：尚未設定";
+        }
+      }
+    }
+
+    window.openProfileModal = function() {
+      const isPoor = state.role === "poor";
+      const prof = isPoor ? state.poorProfile : state.angelProfile;
+      document.getElementById("profileModalTitle").textContent = isPoor ? "🥺 登記窮鬼基本資料" : "😇 登記好心人基本資料";
+      document.getElementById("angelAnonymousOption").classList.toggle("hidden", isPoor);
+
+      document.getElementById("profName").value = prof ? prof.name : "";
+      document.getElementById("profJob").value = prof ? prof.job : "";
+      document.getElementById("profAge").value = prof ? prof.age : "";
+
+      window.openModal("profileModal");
+    };
+
+    window.fillAnonymousAngel = function(checked) {
+      if (checked) {
+        document.getElementById("profName").value = "無名天使";
+        document.getElementById("profJob").value = "神秘大善人";
+        document.getElementById("profAge").value = "99";
+      }
+    };
+
+    window.saveProfile = function(e) {
+      e.preventDefault();
+      const profileData = {
+        name: document.getElementById("profName").value.trim(),
+        job: document.getElementById("profJob").value.trim(),
+        age: parseInt(document.getElementById("profAge").value, 10)
+      };
+
+      if (state.role === "poor") {
+        state.poorProfile = profileData;
+        localStorage.setItem("ai_poor_profile", JSON.stringify(profileData));
+      } else {
+        state.angelProfile = profileData;
+        localStorage.setItem("ai_angel_profile", JSON.stringify(profileData));
+      }
+
+      updateHeaderBadge();
+      window.closeModal("profileModal");
+      renderBills();
+    };
+
+    window.openNewBillModal = function() {
+      if (!state.poorProfile) {
+        alert("請先登記你的「姓名 / 職業 / 年齡」基本資料，才能新增帳單喔！");
+        window.openProfileModal();
+        return;
+      }
+
+      document.getElementById("billFormUserPreview").textContent =
+        `${state.poorProfile.name} ／ ${state.poorProfile.job} ／ ${state.poorProfile.age}歲`;
+
+      document.getElementById("newBillForm").reset();
+      state.uploadedQrBase64 = "";
+      document.getElementById("qrPreviewImg").classList.add("hidden");
+      document.getElementById("qrPreviewPlaceholder").classList.remove("hidden");
+
+      renderBillTagCheckboxes();
+      window.openModal("newBillModal");
+    };
+
+    function renderBillTagCheckboxes() {
+      const container = document.getElementById("billTagCheckboxes");
+      container.innerHTML = state.tags.map(tag => `
+        <label class="cursor-pointer inline-flex items-center gap-1 bg-white border border-slate-200 hover:border-rose-400 px-2.5 py-1 rounded-lg text-xs select-none">
+          <input type="checkbox" name="billTags" value="${tag}" class="rounded text-rose-600 focus:ring-rose-500">
+          <span>${tag}</span>
+        </label>
+      `).join("");
+    }
+
+    window.addCustomTag = function() {
+      const input = document.getElementById("customTagInput");
+      const val = input.value.trim();
+      if (!val) return;
+      if (!state.tags.includes(val)) {
+        state.tags.unshift(val);
+        localStorage.setItem("ai_custom_tags", JSON.stringify(state.tags));
+        renderBillTagCheckboxes();
+        renderTagFilters();
+      }
+      const checkbox = document.querySelector(`input[name="billTags"][value="${val}"]`);
+      if (checkbox) checkbox.checked = true;
+      input.value = "";
+    };
+
+    window.handleQrUpload = function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          const MAX_WIDTH = 550;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > MAX_WIDTH) {
+            height = Math.round((height * MAX_WIDTH) / width);
+            width = MAX_WIDTH;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
+          state.uploadedQrBase64 = canvas.toDataURL("image/jpeg", 0.78);
+          const previewEl = document.getElementById("qrPreviewImg");
+          previewEl.src = state.uploadedQrBase64;
+          previewEl.classList.remove("hidden");
+          document.getElementById("qrPreviewPlaceholder").classList.add("hidden");
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.submitNewBill = async function(e) {
+      e.preventDefault();
+      if (!state.uploadedQrBase64) {
+        alert("請上傳繳款 QR Code 圖片！");
+        return;
+      }
+
+      const btn = document.getElementById("submitBillBtn");
+      btn.disabled = true;
+      btn.textContent = "上傳雲端中...";
+
+      const checkedTags = Array.from(document.querySelectorAll('input[name="billTags"]:checked')).map(el => el.value);
+      if (checkedTags.length === 0) checkedTags.push("生活雜費");
+
+      const billPayload = {
+        title: document.getElementById("billTitle").value.trim(),
+        amount: parseInt(document.getElementById("billAmount").value, 10),
+        dueDate: document.getElementById("billDueDate").value,
+        reason: document.getElementById("billReason").value.trim(),
+        tags: checkedTags,
+        qrImage: state.uploadedQrBase64,
+        poorProfile: { ...state.poorProfile },
+        ownerSessionId: clientSessionId,
+        status: "pending",
+        views: 0,
+        lockedUntil: 0,
+        lockedBySession: null,
+        angelProfile: null,
+        angelMessage: "",
+        poorThanks: "",
+        createdAt: Date.now()
+      };
+
+      try {
+        if (isFirebaseConfigured && db) {
+          await addDoc(collection(db, COLLECTION_NAME), billPayload);
+        } else {
+          billPayload.id = "bill_" + Date.now();
+          state.bills.unshift(billPayload);
+          saveFallbackIfOffline();
+        }
+        window.closeModal("newBillModal");
+      } catch (err) {
+        console.error("新增帳單失敗:", err);
+        alert("發布失敗，請檢查網路連線或 Firestore 資料庫狀態！");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "發布求救帳單";
+      }
+    };
+
+    window.setFilter = function(role, key, value) {
+      state.filters[role][key] = value;
+
+      if (key === "status") {
+        document.querySelectorAll(`[data-filter-${role}-status]`).forEach(btn => {
+          const isMatch = btn.getAttribute(`data-filter-${role}-status`) === value;
+          btn.className = isMatch
+            ? "filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm"
+            : "filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900";
+        });
+      }
+
+      if (key === "tag") {
+        renderTagFilters();
+      }
+
+      renderBills();
+    };
+
+    function renderTagFilters() {
+      ["poor", "angel"].forEach(role => {
+        const container = document.getElementById(`${role}TagFilterContainer`);
+        if (!container) return;
+        const activeTag = state.filters[role].tag;
+        const allTags = ["all", ...state.tags];
+
+        container.innerHTML = allTags.map(tag => {
+          const isAll = tag === "all";
+          const isActive = activeTag === tag;
+          const activeClass = role === "angel"
+            ? "bg-amber-500 text-slate-950 border-amber-500"
+            : "bg-rose-600 text-white border-rose-600";
+          const normalClass = "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100";
+
+          return `
+            <button onclick="setFilter('${role}', 'tag', '${tag}')"
+              class="shrink-0 px-3 py-1 rounded-full text-xs font-bold border transition ${isActive ? activeClass : normalClass}">
+              ${isAll ? "全部標籤" : `#${tag}`}
+            </button>
+          `;
+        }).join("");
+      });
+    }
+
+    function getUrgencyBadge(dueDateStr) {
+      if (!dueDateStr) return "";
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const due = new Date(dueDateStr);
+      const diffDays = Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) {
+        return `<span class="bg-slate-800 text-white text-[11px] font-bold px-2 py-0.5 rounded">已逾期</span>`;
+      } else if (diffDays <= 3) {
+        return `<span class="bg-rose-600 text-white text-[11px] font-bold px-2 py-0.5 rounded animate-pulse">🔥 剩 ${diffDays} 天斷水電</span>`;
+      }
+      return `<span class="bg-slate-100 text-slate-600 text-[11px] font-medium px-2 py-0.5 rounded">期限 ${dueDateStr}</span>`;
+    }
+
+    function renderBills() {
+      const role = state.role;
+      if (role !== "poor" && role !== "angel") return;
+
+      const f = state.filters[role];
+      const now = Date.now();
+
+      const filtered = state.bills.filter(bill => {
+        if (f.status === "pending" && bill.status !== "pending") return false;
+        if (f.status === "paid" && bill.status !== "paid") return false;
+        if (f.status === "mine") {
+          const isMineBySession = bill.ownerSessionId === clientSessionId;
+          const isMineByName = state.poorProfile && bill.poorProfile && bill.poorProfile.name === state.poorProfile.name;
+          if (!isMineBySession && !isMineByName) return false;
+        }
+
+        if (f.tag !== "all" && (!Array.isArray(bill.tags) || !bill.tags.includes(f.tag))) return false;
+
+        if (role === "angel" && f.amount !== "all") {
+          if (f.amount === "under500" && bill.amount >= 500) return false;
+          if (f.amount === "500to1500" && (bill.amount < 500 || bill.amount > 1500)) return false;
+          if (f.amount === "1500to3000" && (bill.amount <= 1500 || bill.amount > 3000)) return false;
+          if (f.amount === "over3000" && bill.amount <= 3000) return false;
+        }
+
+        return true;
+      });
+
+      if (role === "poor") {
+        document.getElementById("poorResultCount").textContent = filtered.length;
+      }
+
+      const grid = document.getElementById(`${role}BillsGrid`);
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-16 bg-white rounded-3xl border border-dashed border-slate-300">
+            <span class="text-4xl block mb-2">🍃</span>
+            <p class="text-slate-500 font-bold">目前沒有符合條件的帳單，快去登錄第一筆吧！</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(bill => {
+        const isPaid = bill.status === "paid";
+        const isLockedByOther = !isPaid && bill.lockedUntil > now && bill.lockedBySession !== clientSessionId;
+
+        const cardBg = isPaid
+          ? "bg-gradient-to-br from-amber-50 via-yellow-50/70 to-amber-100/60 border-amber-300"
+          : "bg-white border-slate-200 hover:border-slate-300";
+
+        const tagsHtml = (bill.tags || []).map(t =>
+          `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${isPaid ? 'bg-amber-200/70 text-amber-900' : 'bg-slate-100 text-slate-600'}">#${t}</span>`
+        ).join("");
+
+        let sponsorBlock = "";
+        if (isPaid && bill.angelProfile) {
+          const isMyBill = role === "poor" && (
+            bill.ownerSessionId === clientSessionId ||
+            (state.poorProfile && bill.poorProfile && bill.poorProfile.name === state.poorProfile.name)
+          );
+          sponsorBlock = `
+            <div class="mt-3 pt-3 border-t border-amber-200/80 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black text-amber-800 flex items-center gap-1">
+                  😇 贊助天使：${bill.angelProfile.name}（${bill.angelProfile.job} / ${bill.angelProfile.age}歲）
+                </span>
+              </div>
+              ${bill.angelMessage ? `<p class="text-xs text-amber-900/80 bg-white/70 px-2.5 py-1.5 rounded-lg">💬 天使留言：「${bill.angelMessage}」</p>` : ""}
+              ${bill.poorThanks
+                ? `<p class="text-xs text-rose-700 font-bold bg-rose-50/90 px-2.5 py-1.5 rounded-lg">🙇 窮鬼謝恩：${bill.poorThanks}</p>`
+                : (isMyBill ? `<button onclick="sendKowtowThanks('${bill.id}')" class="w-full mt-1 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg transition">🙇 點擊磕頭謝恩</button>` : "")
+              }
+            </div>
+          `;
+        }
+
+        let actionBtn = "";
+        if (role === "angel") {
+          if (isPaid) {
+            actionBtn = `<button onclick="openBillDetail('${bill.id}')" class="w-full py-2.5 rounded-xl bg-amber-200/70 text-amber-900 text-xs font-bold hover:bg-amber-200 transition">查看圓滿紀錄</button>`;
+          } else if (isLockedByOther) {
+            actionBtn = `<button disabled class="w-full py-2.5 rounded-xl bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed">🔒 其他天使正在掃碼繳款中...</button>`;
+          } else {
+            actionBtn = `<button onclick="openBillDetail('${bill.id}')" class="w-full py-2.5 rounded-xl gold-gradient text-amber-300 text-xs font-black hover:opacity-95 transition shadow-sm">✨ 檢視 QR Code 並幫他繳</button>`;
+          }
+        } else {
+          actionBtn = `<button onclick="openBillDetail('${bill.id}')" class="w-full py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold transition">檢視帳單詳情與條碼</button>`;
+        }
+
+        return `
+          <div class="rounded-2xl border-2 p-5 shadow-sm transition flex flex-col justify-between relative overflow-hidden ${cardBg}">
+            ${isPaid ? `<div class="stamp-approved px-2.5 py-0.5 text-xs rounded uppercase absolute right-4 top-4 pointer-events-none opacity-85">已蒙天使恩澤</div>` : ""}
+
+            <div>
+              <div class="flex items-center gap-2 mb-2.5 flex-wrap">
+                ${isPaid
+                  ? `<span class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">✓ 已獲贊助</span>`
+                  : (isLockedByOther
+                      ? `<span class="bg-amber-500 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">⏳ 天使降臨中</span>`
+                      : `<span class="bg-rose-100 text-rose-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">🆘 求救中</span>`
+                    )
+                }
+                <span class="text-[11px] text-slate-400">👁️ ${bill.views || 0} 次瀏覽</span>
+                ${!isPaid ? getUrgencyBadge(bill.dueDate) : ""}
+              </div>
+
+              <h3 class="font-black text-base text-slate-900 pr-20 leading-snug mb-1">${bill.title}</h3>
+              <div class="text-2xl font-black ${isPaid ? 'text-amber-700' : 'text-rose-600'} mb-3">
+                $${Number(bill.amount).toLocaleString()}
+              </div>
+
+              <div class="text-xs font-bold text-slate-700 bg-slate-900/5 px-3 py-1.5 rounded-lg mb-2.5">
+                🥺 許願窮鬼：${bill.poorProfile.name}（${bill.poorProfile.job} / ${bill.poorProfile.age}歲）
+              </div>
+
+              <p class="text-xs text-slate-600 leading-relaxed line-clamp-3 mb-3">
+                ${bill.reason}
+              </p>
+
+              <div class="flex flex-wrap gap-1.5 mb-3">
+                ${tagsHtml}
+              </div>
+            </div>
+
+            <div>
+              ${sponsorBlock}
+              <div class="mt-3">
+                ${actionBtn}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.openBillDetail = async function(billId) {
+      const bill = state.bills.find(b => b.id === billId);
+      if (!bill) return;
+
+      if (state.role === "angel" && bill.status === "pending" && !state.angelProfile) {
+        alert("請先登記你的「天使基本資料」，再進行愛心代繳喔！");
+        window.openProfileModal();
+        return;
+      }
+
+      const now = Date.now();
+      const lockEndTime = now + 5 * 60 * 1000;
+
+      if (isFirebaseConfigured && db) {
+        const billRef = doc(db, COLLECTION_NAME, billId);
+        try {
+          await runTransaction(db, async (transaction) => {
+            const snap = await transaction.get(billRef);
+            if (!snap.exists()) throw new Error("帳單不存在");
+            const data = snap.data();
+
+            if (state.role === "angel" && data.status === "pending") {
+              if (data.lockedUntil > now && data.lockedBySession !== clientSessionId) {
+                throw new Error("LOCKED_BY_OTHER");
+              }
+              transaction.update(billRef, {
+                views: increment(1),
+                lockedUntil: lockEndTime,
+                lockedBySession: clientSessionId
+              });
+            } else {
+              transaction.update(billRef, {
+                views: increment(1)
+              });
+            }
+          });
+        } catch (err) {
+          if (err.message === "LOCKED_BY_OTHER") {
+            alert("慢了一步！剛剛有另一位天使正點開這張帳單準備掃碼，請先挑選其他帳單～");
+            return;
+          }
+          console.error("更新鎖定狀態失敗:", err);
+        }
+      } else {
+        bill.views = (bill.views || 0) + 1;
+        if (state.role === "angel" && bill.status === "pending") {
+          bill.lockedUntil = lockEndTime;
+          bill.lockedBySession = clientSessionId;
+        }
+        saveFallbackIfOffline();
+      }
+
+      state.activeBillId = billId;
+
+      document.getElementById("detailViewCount").textContent = `👁️ 已有 ${(bill.views || 0) + 1} 人瀏覽過`;
+      document.getElementById("detailTitle").textContent = bill.title;
+      document.getElementById("detailAmount").textContent = `$${Number(bill.amount).toLocaleString()}`;
+      document.getElementById("detailDueDateText").textContent = bill.dueDate ? `繳費期限：${bill.dueDate}` : "";
+      document.getElementById("detailPoorInfo").textContent =
+        `許願者：${bill.poorProfile.name} ／ ${bill.poorProfile.job} ／ ${bill.poorProfile.age}歲`;
+      document.getElementById("detailReason").textContent = bill.reason;
+      document.getElementById("detailQrImg").src = bill.qrImage;
+      document.getElementById("detailTags").innerHTML = (bill.tags || []).map(t =>
+        `<span class="bg-slate-200 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded">#${t}</span>`
+      ).join("");
+
+      const actionBox = document.getElementById("angelPayActionBox");
+      const paidBox = document.getElementById("alreadyPaidInfoBox");
+      const timerBadge = document.getElementById("detailLockTimerBadge");
+
+      clearInterval(state.lockInterval);
+
+      if (bill.status === "paid") {
+        actionBox.classList.add("hidden");
+        timerBadge.classList.add("hidden");
+        paidBox.classList.remove("hidden");
+        document.getElementById("detailAngelInfo").textContent =
+          `贊助天使：${bill.angelProfile.name}（${bill.angelProfile.job} / ${bill.angelProfile.age}歲）`;
+        document.getElementById("detailAngelMsg").textContent =
+          bill.angelMessage ? `「${bill.angelMessage}」` : "「為善不欲人知，祝你一切順利！」";
+        document.getElementById("detailPaidTime").textContent =
+          bill.paidAt ? new Date(bill.paidAt).toLocaleString("zh-TW", { hour12: false }) : "";
+      } else {
+        paidBox.classList.add("hidden");
+        if (state.role === "angel") {
+          actionBox.classList.remove("hidden");
+          document.getElementById("angelMessageInput").value = "";
+          timerBadge.classList.remove("hidden");
+          startLockCountdown(lockEndTime);
+        } else {
+          actionBox.classList.add("hidden");
+          timerBadge.classList.add("hidden");
+        }
+      }
+
+      window.openModal("billDetailModal");
+    };
+
+    function startLockCountdown(endTime) {
+      const updateTimer = () => {
+        const remaining = Math.max(0, endTime - Date.now());
+        const mins = String(Math.floor(remaining / 60000)).padStart(2, "0");
+        const secs = String(Math.floor((remaining % 60000) / 1000)).padStart(2, "0");
+        document.getElementById("lockCountdownText").textContent = `${mins}:${secs}`;
+        if (remaining <= 0) {
+          clearInterval(state.lockInterval);
+          window.closeDetailModal();
+        }
+      };
+      updateTimer();
+      state.lockInterval = setInterval(updateTimer, 1000);
+    }
+
+    window.closeDetailModal = async function() {
+      clearInterval(state.lockInterval);
+      const closingBillId = state.activeBillId;
+      state.activeBillId = null;
+      window.closeModal("billDetailModal");
+
+      if (closingBillId) {
+        const bill = state.bills.find(b => b.id === closingBillId);
+        if (bill && bill.status === "pending" && bill.lockedBySession === clientSessionId) {
+          if (isFirebaseConfigured && db) {
+            await updateDoc(doc(db, COLLECTION_NAME, closingBillId), {
+              lockedUntil: 0,
+              lockedBySession: null
+            });
+          } else {
+            bill.lockedUntil = 0;
+            bill.lockedBySession = null;
+            saveFallbackIfOffline();
+          }
+        }
+      }
+    };
+
+    window.confirmPaymentComplete = async function() {
+      const billId = state.activeBillId;
+      const bill = state.bills.find(b => b.id === billId);
+      if (!bill) return;
+
+      const btn = document.getElementById("confirmPayBtn");
+      btn.disabled = true;
+      btn.textContent = "寫入功德紀錄中...";
+
+      const msg = document.getElementById("angelMessageInput").value.trim() || "剛好手頭寬裕，這筆我幫你處理掉了！";
+      const updatePayload = {
+        status: "paid",
+        lockedUntil: 0,
+        lockedBySession: null,
+        angelProfile: { ...state.angelProfile },
+        angelMessage: msg,
+        paidAt: Date.now()
+      };
+
+      try {
+        if (isFirebaseConfigured && db) {
+          await updateDoc(doc(db, COLLECTION_NAME, billId), updatePayload);
+        } else {
+          Object.assign(bill, updatePayload);
+          saveFallbackIfOffline();
+        }
+        clearInterval(state.lockInterval);
+        state.activeBillId = null;
+        window.closeModal("billDetailModal");
+        alert(`🎉 太神啦！感謝 ${state.angelProfile.name} 的善舉，已成功拯救這張 $${Number(bill.amount).toLocaleString()} 的帳單！`);
+      } catch (err) {
+        console.error("更新繳款失敗:", err);
+        alert("回報失敗，請稍後再試！");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>✨</span> 我已繳款完成，送出愛心！`;
+      }
+    };
+
+    window.sendKowtowThanks = async function(billId) {
+      const bill = state.bills.find(b => b.id === billId);
+      if (!bill) return;
+      const customThanks = prompt(
+        "輸入你想對好心人說的感謝話（直接按確定將發送預設祝福）：",
+        "🙏 感謝天使大恩大德！祝你上廁所永遠有衛生紙、買樂透必中頭獎！"
+      );
+      if (customThanks !== null) {
+        const thanksText = customThanks.trim() || "🙏 感謝天使大恩大德！一生平安！";
+        if (isFirebaseConfigured && db) {
+          await updateDoc(doc(db, COLLECTION_NAME, billId), { poorThanks: thanksText });
+        } else {
+          bill.poorThanks = thanksText;
+          saveFallbackIfOffline();
+        }
+      }
+    };
+
+    function updateStats() {
+      const paidBills = state.bills.filter(b => b.status === "paid");
+      const pendingBills = state.bills.filter(b => b.status === "pending");
+      const totalAmount = paidBills.reduce((sum, b) => sum + Number(b.amount || 0), 0);
+
+      document.getElementById("statTotalAmount").textContent = `$${totalAmount.toLocaleString()}`;
+      document.getElementById("statSolvedCount").textContent = paidBills.length;
+      document.getElementById("statPendingCount").textContent = pendingBills.length;
+    }
+
+    window.openLeaderboardModal = function() {
+      const paidBills = state.bills.filter(b => b.status === "paid" && b.angelProfile);
+      const map = {};
+
+      paidBills.forEach(b => {
+        const key = `${b.angelProfile.name}_${b.angelProfile.job}_${b.angelProfile.age}`;
+        if (!map[key]) {
+          map[key] = { ...b.angelProfile, totalAmount: 0, count: 0 };
+        }
+        map[key].totalAmount += Number(b.amount || 0);
+        map[key].count += 1;
+      });
+
+      const ranking = Object.values(map).sort((a, b) => b.totalAmount - a.totalAmount);
+      const container = document.getElementById("leaderboardList");
+
+      if (ranking.length === 0) {
+        container.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">目前尚未有贊助紀錄，快去搶下頭香當第一位天使！</p>`;
+      } else {
+        const medals = ["🥇", "🥈", "🥉"];
+        container.innerHTML = ranking.map((item, idx) => `
+          <div class="flex items-center justify-between p-3 rounded-2xl border ${idx === 0 ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'}">
+            <div class="flex items-center gap-3">
+              <span class="text-xl font-black w-7 text-center">${medals[idx] || `#${idx + 1}`}</span>
+              <div>
+                <p class="text-sm font-black text-slate-900">${item.name}</p>
+                <p class="text-[11px] text-slate-500">${item.job} ／ ${item.age}歲 ・ 救援 ${item.count} 筆</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-base font-black text-amber-600">$${item.totalAmount.toLocaleString()}</span>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      window.openModal("leaderboardModal");
+    };
+
+    window.openModal = function(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    };
+
+    window.closeModal = function(id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    };
+
+    initDatabase();
+  </script>
+</body>
+</html>
